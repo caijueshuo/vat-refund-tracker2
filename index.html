@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多公司留抵退税动态跟踪台账（财觉说）</title>
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', 'Segoe UI', sans-serif;
+        }
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 5px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eaeaea;
+        }
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        .company-management {
+            background-color: #e3f2fd;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 25px;
+            border: 1px solid #bbdefb;
+        }
+        .company-management h3 {
+            margin-top: 0;
+            color: #1565c0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .company-selector {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        .company-select {
+            flex: 1;
+            min-width: 250px;
+            padding: 10px 15px;
+            border: 2px solid #2196f3;
+            border-radius: 6px;
+            font-size: 16px;
+            background-color: white;
+            cursor: pointer;
+        }
+        .company-name-display {
+            background-color: #1976d2;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .company-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .company-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+        }
+        .company-btn-primary {
+            background-color: #2196f3;
+            color: white;
+        }
+        .company-btn-primary:hover {
+            background-color: #0d8bf2;
+            transform: translateY(-2px);
+        }
+        .company-btn-success {
+            background-color: #4caf50;
+            color: white;
+        }
+        .company-btn-success:hover {
+            background-color: #3d8b40;
+            transform: translateY(-2px);
+        }
+        .company-btn-warning {
+            background-color: #ff9800;
+            color: white;
+        }
+        .company-btn-warning:hover {
+            background-color: #e68900;
+            transform: translateY(-2px);
+        }
+        .company-list {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: #f5f9ff;
+            border-radius: 5px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        .company-item {
+            padding: 8px 12px;
+            margin-bottom: 5px;
+            background-color: white;
+            border-radius: 4px;
+            border-left: 4px solid #2196f3;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .company-item.active {
+            background-color: #e3f2fd;
+            border-left-color: #1976d2;
+            font-weight: bold;
+        }
+        .calculation-info {
+            background-color: #f0f8ff;
+            border: 1px dashed #3498db;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .calculation-info h3 {
+            margin-top: 0;
+            color: #2980b9;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .calculation-formula {
+            background-color: #e8f4fd;
+            padding: 10px;
+            border-radius: 3px;
+            font-family: monospace;
+            margin: 10px 0;
+            font-weight: bold;
+            font-size: 15px;
+        }
+        .scenario-example {
+            background-color: #f9f9f9;
+            border-left: 4px solid #2ecc71;
+            padding: 12px;
+            margin: 15px 0;
+            font-size: 14px;
+        }
+        .summary-box {
+            background-color: #2c3e50;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .summary-item {
+            text-align: center;
+            flex: 1;
+        }
+        .summary-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .summary-label {
+            font-size: 13px;
+            opacity: 0.8;
+        }
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #f0f8ff;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3498db;
+        }
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #2ecc71;
+        }
+        .status-dot.unsaved {
+            background-color: #f39c12;
+        }
+        .instructions {
+            background-color: #e8f4fd;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            margin-bottom: 25px;
+            border-radius: 0 5px 5px 0;
+        }
+        .instructions h3 {
+            margin-top: 0;
+            color: #2980b9;
+        }
+        .instructions ul {
+            margin-top: 10px;
+            margin-bottom: 0;
+        }
+        .instructions li {
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        .btn-primary {
+            background-color: #3498db;
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #2980b9;
+            transform: translateY(-2px);
+        }
+        .btn-success {
+            background-color: #2ecc71;
+            color: white;
+        }
+        .btn-success:hover {
+            background-color: #27ae60;
+            transform: translateY(-2px);
+        }
+        .btn-warning {
+            background-color: #f39c12;
+            color: white;
+        }
+        .btn-warning:hover {
+            background-color: #e67e22;
+            transform: translateY(-2px);
+        }
+        .btn-info {
+            background-color: #17a2b8;
+            color: white;
+        }
+        .btn-info:hover {
+            background-color: #138496;
+            transform: translateY(-2px);
+        }
+        .btn-danger {
+            background-color: #e74c3c;
+            color: white;
+        }
+        .btn-danger:hover {
+            background-color: #c0392b;
+            transform: translateY(-2px);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 14px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        th {
+            background-color: #2c3e50;
+            color: white;
+            font-weight: 600;
+            text-align: center;
+            padding: 14px 8px;
+            position: sticky;
+            top: 0;
+            white-space: nowrap;
+        }
+        td {
+            padding: 12px 8px;
+            border-bottom: 1px solid #e1e1e1;
+            text-align: center;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        tr:hover {
+            background-color: #f0f7ff;
+        }
+        .new-batch-row {
+            border-top: 2px solid #3498db;
+        }
+        input {
+            width: 100%;
+            padding: 8px 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 13px;
+        }
+        input:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 5px rgba(52, 152, 219, 0.3);
+        }
+        .editable {
+            background-color: #fffde7;
+        }
+        .calculated {
+            background-color: #f0fff0;
+            font-weight: bold;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #7f8c8d;
+            font-size: 0.9em;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        .save-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: #2ecc71;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 5px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: none;
+            z-index: 1000;
+            animation: fadeInOut 3s ease;
+        }
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0; transform: translateY(-10px); }
+            10%, 90% { opacity: 1; transform: translateY(0); }
+        }
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+            }
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+            table {
+                display: block;
+                overflow-x: auto;
+            }
+            .summary-box {
+                flex-direction: column;
+                gap: 15px;
+            }
+            .company-selector {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .company-select {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>多公司留抵退税动态跟踪台账（财觉说）</h1>
+        <p class="subtitle">支持多公司管理，每家公司的台账数据完全独立，互不影响</p>
+        
+        <div class="company-management">
+            <h3><span style="font-size: 1.2em;">🏢</span> 公司管理</h3>
+            <div class="company-selector">
+                <select class="company-select" id="companySelect" onchange="switchCompany()">
+                    <option value="">请选择公司...</option>
+                </select>
+                <span class="company-name-display" id="currentCompanyDisplay">
+                    <span style="font-size: 1.2em;">🏢</span> 未选择公司
+                </span>
+            </div>
+            <div class="company-actions">
+                <button class="company-btn company-btn-primary" onclick="showAddCompanyModal()">
+                    <span style="font-size: 1.2em;">+</span> 新增公司
+                </button>
+                <button class="company-btn company-btn-success" onclick="editCurrentCompany()">
+                    <span style="font-size: 1.2em;">✏️</span> 编辑当前公司
+                </button>
+                <button class="company-btn company-btn-warning" onclick="deleteCurrentCompany()">
+                    <span style="font-size: 1.2em;">🗑️</span> 删除当前公司
+                </button>
+                <button class="company-btn" style="background-color: #9c27b0; color: white;" onclick="exportAllCompanies()">
+                    <span style="font-size: 1.2em;">📦</span> 导出所有公司数据
+                </button>
+            </div>
+            <div class="company-list" id="companyList">
+                <!-- 公司列表将通过JavaScript动态生成 -->
+            </div>
+        </div>
+        
+        <div class="calculation-info">
+            <h3><span style="font-size: 1.2em;">🧮</span> 通用累计计算逻辑说明</h3>
+            <p>本台账采用<strong>完全累计计算法</strong>，考虑企业实际工作中多笔留抵退税交错发生的情况：</p>
+            <div class="calculation-formula">
+                第1行：剩余待扣除额 = 初始待扣除额 - 本期扣除额<br>
+                第n行（n≥2）：剩余待扣除额 = 上一行剩余待扣除额 + 本行初始待扣除额 - 本行本期扣除额
+            </div>
+            <p><strong>核心特点：</strong>无论是否同一批次，都采用累计计算，真实反映企业所有留抵退税的总体扣除进度。</p>
+            
+            <div class="scenario-example">
+                <strong>📈 实际工作场景示例：</strong><br>
+                1. 第1行：记录第一批留抵退税100万元<br>
+                2. 第2行：第一批部分抵扣40万元，剩余60万元<br>
+                3. <strong>第3行：新增第二批留抵退税50万元（新批次）</strong><br>
+                4. 第4行：两批合计抵扣30万元，剩余80万元（60+50-30）<br>
+                5. 第5行：再次抵扣25万元，剩余55万元（80+0-25）
+            </div>
+        </div>
+        
+        <div class="summary-box" id="summaryBox">
+            <!-- 汇总信息将通过JavaScript动态生成 -->
+        </div>
+        
+        <div class="status-bar">
+            <div class="status-indicator">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">请先选择公司</span>
+            </div>
+            <div>
+                <span id="currentCompanyInfo">当前公司：未选择</span> | 
+                台账记录数: <strong id="recordCount">0</strong> 条
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <h3>使用说明</h3>
+            <ul>
+                <li><strong>多公司管理：</strong>您可以为不同公司分别建立台账，数据完全独立存储，互不影响。</li>
+                <li><strong>通用累计逻辑：</strong>所有行按时间顺序累计计算，无论退税批次是否相同，真实模拟多笔退税交错发生的实际情况。</li>
+                <li><strong>新增退税记录：</strong>当企业获得新的留抵退税时，直接添加新行并填写"初始待扣除额"，台账会自动将其加入累计计算。</li>
+                <li><strong>抵扣操作：</strong>每次进行增值税抵扣时，添加新行填写"本期扣除额"，台账会自动更新累计剩余待扣除额。</li>
+                <li><strong>数据保存：</strong>所有数据自动保存到浏览器本地存储，支持手动保存、备份与恢复。</li>
+                <li><strong>操作提示：</strong>修改任意单元格数据后，相关行的累计数据会自动重新计算。</li>
+            </ul>
+        </div>
+        
+        <div class="controls">
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; width: 100%;">
+                <button class="btn btn-primary" onclick="addNewRefundRow()" id="addRefundBtn" disabled>
+                    <span style="font-size: 1.2em;">💰</span> 新增退税
+                </button>
+                <button class="btn btn-primary" onclick="addNewDeductionRow()" id="addDeductionBtn" disabled>
+                    <span style="font-size: 1.2em;">📝</span> 新增抵扣
+                </button>
+                <button class="btn btn-success" onclick="saveData()" id="saveBtn" disabled>
+                    <span style="font-size: 1.2em;">💾</span> 手动保存
+                </button>
+                <button class="btn btn-info" onclick="exportToExcel()" id="exportExcelBtn" disabled>
+                    <span style="font-size: 1.2em;">📊</span> 导出Excel
+                </button>
+                <button class="btn btn-info" onclick="exportBackup()" id="exportBackupBtn" disabled>
+                    <span style="font-size: 1.2em;">📁</span> 导出备份
+                </button>
+                <button class="btn btn-warning" onclick="importBackup()" id="importBackupBtn" disabled>
+                    <span style="font-size: 1.2em;">📂</span> 导入备份
+                </button>
+                <button class="btn btn-warning" onclick="clearAllData()" id="clearBtn" disabled>
+                    <span style="font-size: 1.2em;">↺</span> 清空数据
+                </button>
+                <button class="btn btn-danger" onclick="resetToDefault()" id="resetBtn" disabled>
+                    <span style="font-size: 1.2em;">🔄</span> 恢复示例
+                </button>
+            </div>
+        </div>
+        
+        <table id="trackingTable">
+            <thead>
+                <tr>
+                    <th>序号</th>
+                    <th>退税批次编号</th>
+                    <th>退税核准日期</th>
+                    <th>退税款到账日期</th>
+                    <th>留抵退税额(元)</th>
+                    <th>初始待扣除额(元)</th>
+                    <th>本期扣除额(元)</th>
+                    <th>累计已扣除额(元)</th>
+                    <th>剩余待扣除额(元)</th>
+                    <th>扣除所属期(申报期)</th>
+                    <th>备注(关联申报表号/申请文号)</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <!-- 数据行将通过JavaScript动态添加 -->
+            </tbody>
+        </table>
+        
+        <div class="footer">
+            <p>© 2026 财觉说 | 多公司独立管理，通用累计计算法真实模拟多批次留抵退税交错发生的复杂场景</p>
+        </div>
+    </div>
+    
+    <!-- 保存成功提示 -->
+    <div class="save-notification" id="saveNotification">
+        数据保存成功！
+    </div>
+    
+    <!-- 公司管理模态框 -->
+    <div id="companyModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 2000; justify-content: center; align-items: center;">
+        <div style="background-color: white; padding: 30px; border-radius: 10px; width: 90%; max-width: 500px; box-shadow: 0 5px 20px rgba(0,0,0,0.2);">
+            <h3 style="margin-top: 0; color: #1976d2;" id="modalTitle">新增公司</h3>
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: bold;">公司名称</label>
+                <input type="text" id="companyNameInput" style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 6px; font-size: 16px;" placeholder="请输入公司全称">
+                <p style="font-size: 13px; color: #666; margin-top: 5px;">建议使用公司全称，便于识别和管理</p>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button onclick="closeCompanyModal()" style="padding: 10px 20px; background-color: #f5f5f5; border: none; border-radius: 5px; cursor: pointer;">取消</button>
+                <button onclick="saveCompany()" style="padding: 10px 20px; background-color: #2196f3; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold;" id="modalSaveBtn">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 隐藏的文件输入框，用于导入备份 -->
+    <input type="file" id="fileInput" accept=".json" style="display: none;">
+
+    <script>
+        // ==================== 多公司管理核心逻辑 ====================
+        // 存储键名
+        const COMPANIES_KEY = 'vat_refund_companies_v1';
+        const CURRENT_COMPANY_KEY = 'vat_refund_current_company_v1';
+        
+        // 公司数据存储键名前缀
+        function getCompanyDataKey(companyId) {
+            return `vat_refund_data_${companyId}_v3`;
+        }
+        
+        // 公司相关变量
+        let companies = []; // 所有公司列表
+        let currentCompany = null; // 当前选中的公司
+        let trackingData = []; // 当前公司的台账数据
+        let isDataModified = false; // 当前公司数据是否已修改
+        let isEditingCompany = false; // 是否正在编辑公司
+        let editingCompanyId = null; // 正在编辑的公司ID
+        
+        // 初始示例数据 - 展示多批次交错累计场景
+        const defaultData = [
+            {
+                seq: 1,
+                id: "LD2025-001",
+                approveDate: "2025-09-15",
+                receiveDate: "2025-09-20",
+                refundAmount: 1000000.00,
+                initialDeduction: 1000000.00,
+                currentDeduction: 0.00,
+                cumulativeDeduction: 0.00,
+                remainingDeduction: 1000000.00,
+                deductionPeriod: "",
+                remark: "第一批留抵退税，申请文号：退2025-09-001"
+            },
+            {
+                seq: 2,
+                id: "LD2025-001",
+                approveDate: "",
+                receiveDate: "",
+                refundAmount: "",
+                initialDeduction: 0.00,
+                currentDeduction: 400000.00,
+                cumulativeDeduction: 400000.00,
+                remainingDeduction: 600000.00,
+                deductionPeriod: "2026年1月",
+                remark: "第一批部分抵扣，申报表号：202601_VAT001"
+            },
+            {
+                seq: 3,
+                id: "LD2025-002",
+                approveDate: "2026-02-10",
+                receiveDate: "2026-02-15",
+                refundAmount: 500000.00,
+                initialDeduction: 500000.00,
+                currentDeduction: 0.00,
+                cumulativeDeduction: 400000.00,
+                remainingDeduction: 1100000.00,
+                deductionPeriod: "",
+                remark: "新增第二批留抵退税，申请文号：退2026-02-001"
+            },
+            {
+                seq: 4,
+                id: "LD2025-001/002",
+                approveDate: "",
+                receiveDate: "",
+                refundAmount: "",
+                initialDeduction: 0.00,
+                currentDeduction: 300000.00,
+                cumulativeDeduction: 700000.00,
+                remainingDeduction: 800000.00,
+                deductionPeriod: "2026年3月",
+                remark: "两批合计抵扣，申报表号：202603_VAT001"
+            }
+        ];
+        
+        // 初始化：加载公司列表和当前公司数据
+        function initializeApp() {
+            loadCompanies();
+            loadCurrentCompany();
+            updateCompanyUI();
+            setupAutoSave();
+            
+            if (currentCompany) {
+                loadCompanyData(currentCompany.id);
+                enableAllButtons();
+            } else {
+                disableAllButtons();
+            }
+        }
+        
+        // 加载公司列表
+        function loadCompanies() {
+            const savedCompanies = localStorage.getItem(COMPANIES_KEY);
+            if (savedCompanies) {
+                try {
+                    companies = JSON.parse(savedCompanies);
+                } catch (e) {
+                    console.error('解析公司列表时出错:', e);
+                    companies = [];
+                }
+            } else {
+                companies = [];
+            }
+        }
+        
+        // 加载当前公司
+        function loadCurrentCompany() {
+            const savedCurrentCompanyId = localStorage.getItem(CURRENT_COMPANY_KEY);
+            if (savedCurrentCompanyId && companies.length > 0) {
+                currentCompany = companies.find(c => c.id === savedCurrentCompanyId) || 
+                                (companies.length > 0 ? companies[0] : null);
+            } else if (companies.length > 0) {
+                currentCompany = companies[0];
+                localStorage.setItem(CURRENT_COMPANY_KEY, currentCompany.id);
+            } else {
+                currentCompany = null;
+            }
+        }
+        
+        // 加载公司数据
+        function loadCompanyData(companyId) {
+            const dataKey = getCompanyDataKey(companyId);
+            const savedData = localStorage.getItem(dataKey);
+            
+            if (savedData) {
+                try {
+                    trackingData = JSON.parse(savedData);
+                    console.log(`加载公司数据成功，记录数: ${trackingData.length}`);
+                } catch (e) {
+                    console.error('解析公司数据时出错:', e);
+                    trackingData = [...defaultData];
+                }
+            } else {
+                trackingData = [...defaultData];
+                saveCompanyData(companyId); // 保存默认数据
+            }
+            
+            initializeTable();
+            updateStatus();
+            updateSummary();
+        }
+        
+        // 保存公司数据
+        function saveCompanyData(companyId) {
+            if (!companyId) return false;
+            
+            try {
+                updateAllCalculations();
+                const dataKey = getCompanyDataKey(companyId);
+                localStorage.setItem(dataKey, JSON.stringify(trackingData));
+                
+                isDataModified = false;
+                updateStatus();
+                updateSummary();
+                
+                showNotification('数据保存成功！');
+                console.log(`公司 ${companyId} 数据保存成功，记录数: ${trackingData.length}`);
+                return true;
+            } catch (e) {
+                console.error('保存公司数据时出错:', e);
+                showNotification('保存失败，请重试', 'error');
+                return false;
+            }
+        }
+        
+        // 保存公司列表
+        function saveCompanies() {
+            localStorage.setItem(COMPANIES_KEY, JSON.stringify(companies));
+        }
+        
+        // 切换公司
+        function switchCompany() {
+            const select = document.getElementById('companySelect');
+            const companyId = select.value;
+            
+            if (!companyId) return;
+            
+            // 如果当前公司有未保存的修改，先保存
+            if (currentCompany && isDataModified) {
+                saveCompanyData(currentCompany.id);
+            }
+            
+            // 切换到新公司
+            currentCompany = companies.find(c => c.id === companyId);
+            if (currentCompany) {
+                localStorage.setItem(CURRENT_COMPANY_KEY, currentCompany.id);
+                loadCompanyData(currentCompany.id);
+                updateCompanyUI();
+                enableAllButtons();
+            }
+        }
+        
+        // 显示新增公司模态框
+        function showAddCompanyModal() {
+            isEditingCompany = false;
+            editingCompanyId = null;
+            document.getElementById('modalTitle').textContent = '新增公司';
+            document.getElementById('companyNameInput').value = '';
+            document.getElementById('modalSaveBtn').textContent = '创建公司';
+            document.getElementById('companyModal').style.display = 'flex';
+            document.getElementById('companyNameInput').focus();
+        }
+        
+        // 编辑当前公司
+        function editCurrentCompany() {
+            if (!currentCompany) {
+                alert('请先选择要编辑的公司');
+                return;
+            }
+            
+            isEditingCompany = true;
+            editingCompanyId = currentCompany.id;
+            document.getElementById('modalTitle').textContent = '编辑公司';
+            document.getElementById('companyNameInput').value = currentCompany.name;
+            document.getElementById('modalSaveBtn').textContent = '保存修改';
+            document.getElementById('companyModal').style.display = 'flex';
+            document.getElementById('companyNameInput').focus();
+        }
+        
+        // 保存公司（新增或编辑）
+        function saveCompany() {
+            const companyName = document.getElementById('companyNameInput').value.trim();
+            
+            if (!companyName) {
+                alert('请输入公司名称');
+                return;
+            }
+            
+            // 检查公司名称是否已存在（编辑时排除自身）
+            const nameExists = companies.some(c => 
+                c.name.toLowerCase() === companyName.toLowerCase() && 
+                (!isEditingCompany || c.id !== editingCompanyId)
+            );
+            
+            if (nameExists) {
+                alert('公司名称已存在，请使用其他名称');
+                return;
+            }
+            
+            if (isEditingCompany) {
+                // 编辑现有公司
+                const company = companies.find(c => c.id === editingCompanyId);
+                if (company) {
+                    company.name = companyName;
+                    company.updatedAt = new Date().toISOString();
+                    
+                    // 更新当前公司引用
+                    if (currentCompany && currentCompany.id === editingCompanyId) {
+                        currentCompany.name = companyName;
+                    }
+                }
+            } else {
+                // 新增公司
+                const newCompany = {
+                    id: 'company_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                    name: companyName,
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                };
+                companies.push(newCompany);
+                
+                // 如果是第一个公司，自动选中
+                if (companies.length === 1) {
+                    currentCompany = newCompany;
+                    localStorage.setItem(CURRENT_COMPANY_KEY, currentCompany.id);
+                    loadCompanyData(currentCompany.id);
+                    enableAllButtons();
+                }
+            }
+            
+            saveCompanies();
+            closeCompanyModal();
+            updateCompanyUI();
+            
+            if (!isEditingCompany) {
+                showNotification('公司创建成功！');
+            } else {
+                showNotification('公司信息更新成功！');
+            }
+        }
+        
+        // 删除当前公司
+        function deleteCurrentCompany() {
+            if (!currentCompany) {
+                alert('请先选择要删除的公司');
+                return;
+            }
+            
+            if (!confirm(`确定要删除公司 "${currentCompany.name}" 吗？此操作将删除该公司的所有台账数据，且无法恢复！`)) {
+                return;
+            }
+            
+            // 删除公司数据
+            const dataKey = getCompanyDataKey(currentCompany.id);
+            localStorage.removeItem(dataKey);
+            
+            // 从公司列表中移除
+            companies = companies.filter(c => c.id !== currentCompany.id);
+            saveCompanies();
+            
+            // 更新当前公司
+            if (companies.length > 0) {
+                currentCompany = companies[0];
+                localStorage.setItem(CURRENT_COMPANY_KEY, currentCompany.id);
+                loadCompanyData(currentCompany.id);
+            } else {
+                currentCompany = null;
+                localStorage.removeItem(CURRENT_COMPANY_KEY);
+                trackingData = [];
+                initializeTable();
+                disableAllButtons();
+            }
+            
+            updateCompanyUI();
+            showNotification('公司已删除');
+        }
+        
+        // 导出所有公司数据
+        function exportAllCompanies() {
+            if (companies.length === 0) {
+                alert('没有公司数据可导出');
+                return;
+            }
+            
+            const allData = {
+                version: "4.0",
+                exportDate: new Date().toISOString(),
+                companyCount: companies.length,
+                description: "多公司留抵退税台账数据",
+                companies: []
+            };
+            
+            // 收集所有公司数据
+            companies.forEach(company => {
+                const dataKey = getCompanyDataKey(company.id);
+                const savedData = localStorage.getItem(dataKey);
+                let companyData = [];
+                
+                if (savedData) {
+                    try {
+                        companyData = JSON.parse(savedData);
+                    } catch (e) {
+                        console.error(`解析公司 ${company.name} 数据时出错:`, e);
+                    }
+                }
+                
+                allData.companies.push({
+                    companyInfo: company,
+                    data: companyData
+                });
+            });
+            
+            // 创建JSON字符串
+            const jsonString = JSON.stringify(allData, null, 2);
+            
+            // 创建Blob对象
+            const blob = new Blob([jsonString], { type: 'application/json' });
+            
+            // 创建下载链接
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `多公司留抵退税台账备份_${new Date().toISOString().slice(0,10)}.json`;
+            
+            // 触发下载
+            document.body.appendChild(a);
+            a.click();
+            
+            // 清理
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 100);
+            
+            showNotification('所有公司数据导出成功！');
+        }
+        
+        // 关闭公司模态框
+        function closeCompanyModal() {
+            document.getElementById('companyModal').style.display = 'none';
+        }
+        
+        // 更新公司相关UI
+        function updateCompanyUI() {
+            const select = document.getElementById('companySelect');
+            const currentCompanyDisplay = document.getElementById('currentCompanyDisplay');
+            const companyList = document.getElementById('companyList');
+            const currentCompanyInfo = document.getElementById('currentCompanyInfo');
+            
+            // 更新下拉选择框
+            select.innerHTML = '<option value="">请选择公司...</option>';
+            companies.forEach(company => {
+                const option = document.createElement('option');
+                option.value = company.id;
+                option.textContent = company.name;
+                if (currentCompany && company.id === currentCompany.id) {
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            });
+            
+            // 更新当前公司显示
+            if (currentCompany) {
+                currentCompanyDisplay.innerHTML = `<span style="font-size: 1.2em;">🏢</span> ${currentCompany.name}`;
+                currentCompanyInfo.textContent = `当前公司：${currentCompany.name}`;
+            } else {
+                currentCompanyDisplay.innerHTML = `<span style="font-size: 1.2em;">🏢</span> 未选择公司`;
+                currentCompanyInfo.textContent = '当前公司：未选择';
+            }
+            
+            // 更新公司列表
+            companyList.innerHTML = '';
+            if (companies.length === 0) {
+                companyList.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">暂无公司，请点击"新增公司"按钮创建</div>';
+            } else {
+                companies.forEach(company => {
+                    const companyItem = document.createElement('div');
+                    companyItem.className = 'company-item';
+                    if (currentCompany && company.id === currentCompany.id) {
+                        companyItem.classList.add('active');
+                    }
+                    
+                    const companyInfo = document.createElement('div');
+                    companyInfo.textContent = company.name;
+                    
+                    const companyMeta = document.createElement('div');
+                    companyMeta.style.fontSize = '12px';
+                    companyMeta.style.color = '#666';
+                    companyMeta.textContent = new Date(company.createdAt).toLocaleDateString();
+                    
+                    companyItem.appendChild(companyInfo);
+                    companyItem.appendChild(companyMeta);
+                    
+                    // 点击公司项切换公司
+                    companyItem.addEventListener('click', () => {
+                        if (currentCompany && company.id !== currentCompany.id) {
+                            if (currentCompany && isDataModified) {
+                                saveCompanyData(currentCompany.id);
+                            }
+                            
+                            currentCompany = company;
+                            localStorage.setItem(CURRENT_COMPANY_KEY, currentCompany.id);
+                            loadCompanyData(currentCompany.id);
+                            updateCompanyUI();
+                            enableAllButtons();
+                        }
+                    });
+                    
+                    companyList.appendChild(companyItem);
+                });
+            }
+        }
+        
+        // 启用所有功能按钮
+        function enableAllButtons() {
+            document.getElementById('addRefundBtn').disabled = false;
+            document.getElementById('addDeductionBtn').disabled = false;
+            document.getElementById('saveBtn').disabled = false;
+            document.getElementById('exportExcelBtn').disabled = false;
+            document.getElementById('exportBackupBtn').disabled = false;
+            document.getElementById('importBackupBtn').disabled = false;
+            document.getElementById('clearBtn').disabled = false;
+            document.getElementById('resetBtn').disabled = false;
+        }
+        
+        // 禁用所有功能按钮
+        function disableAllButtons() {
+            document.getElementById('addRefundBtn').disabled = true;
+            document.getElementById('addDeductionBtn').disabled = true;
+            document.getElementById('saveBtn').disabled = true;
+            document.getElementById('exportExcelBtn').disabled = true;
+            document.getElementById('exportBackupBtn').disabled = true;
+            document.getElementById('importBackupBtn').disabled = true;
+            document.getElementById('clearBtn').disabled = true;
+            document.getElementById('resetBtn').disabled = true;
+        }
+        
+        // ==================== 原有台账功能（适配多公司） ====================
+        function saveData() {
+            if (!currentCompany) {
+                alert('请先选择公司');
+                return;
+            }
+            return saveCompanyData(currentCompany.id);
+        }
+        
+        function setupAutoSave() {
+            setInterval(() => {
+                if (currentCompany && isDataModified) {
+                    saveCompanyData(currentCompany.id);
+                }
+            }, 30000);
+            
+            window.addEventListener('beforeunload', function (e) {
+                if (currentCompany && isDataModified) {
+                    saveCompanyData(currentCompany.id);
+                }
+            });
+        }
+        
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('saveNotification');
+            notification.textContent = message;
+            notification.style.display = 'block';
+            notification.style.backgroundColor = type === 'error' ? '#e74c3c' : '#2ecc71';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+        
+        function updateStatus() {
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            const recordCount = document.getElementById('recordCount');
+            
+            if (!currentCompany) {
+                statusDot.className = 'status-dot';
+                statusText.textContent = '请先选择公司';
+                recordCount.textContent = '0';
+                return;
+            }
+            
+            if (isDataModified) {
+                statusDot.className = 'status-dot unsaved';
+                statusText.textContent = '数据未保存';
+            } else {
+                statusDot.className = 'status-dot';
+                statusText.textContent = '数据已保存';
+            }
+            
+            recordCount.textContent = trackingData.length;
+        }
+        
+        function updateSummary() {
+            if (!currentCompany || trackingData.length === 0) {
+                document.getElementById('summaryBox').innerHTML = `
+                    <div class="summary-item">
+                        <div class="summary-value">0.00</div>
+                        <div class="summary-label">累计剩余待扣除额(元)</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-value">0</div>
+                        <div class="summary-label">有效退税批次</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-value">0.00</div>
+                        <div class="summary-label">累计已扣除额(元)</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            // 计算汇总数据
+            const lastRow = trackingData[trackingData.length - 1];
+            const remainingDeduction = parseFloat(lastRow.remainingDeduction) || 0;
+            
+            // 计算独立批次数量
+            const batchSet = new Set();
+            trackingData.forEach(row => {
+                if (row.id && row.id.trim() !== '') {
+                    batchSet.add(row.id);
+                }
+            });
+            const batchCount = batchSet.size;
+            
+            // 计算累计已扣除额
+            let totalDeducted = 0;
+            trackingData.forEach(row => {
+                const deducted = parseFloat(row.currentDeduction) || 0;
+                totalDeducted += deducted;
+            });
+            
+            document.getElementById('summaryBox').innerHTML = `
+                <div class="summary-item">
+                    <div class="summary-value">${formatCurrency(remainingDeduction)}</div>
+                    <div class="summary-label">累计剩余待扣除额(元)</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-value">${batchCount}</div>
+                    <div class="summary-label">有效退税批次</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-value">${formatCurrency(totalDeducted)}</div>
+                    <div class="summary-label">累计已扣除额(元)</div>
+                </div>
+            `;
+        }
+        
+        function formatCurrency(amount) {
+            return amount.toLocaleString('zh-CN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+        
+        function markDataModified() {
+            if (!isDataModified) {
+                isDataModified = true;
+                updateStatus();
+            }
+        }
+        
+        function initializeTable() {
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+            
+            trackingData.forEach((row, index) => {
+                const tableRow = document.createElement('tr');
+                
+                // 判断是否为新批次开始（与前一行比较）
+                const isNewBatch = index === 0 || (row.id && row.id !== trackingData[index-1].id);
+                if (isNewBatch && index > 0) {
+                    tableRow.classList.add('new-batch-row');
+                }
+                
+                // 序号
+                tableRow.innerHTML += `
+                    <td><strong>${row.seq || index + 1}</strong></td>
+                `;
+                
+                // 退税批次编号
+                tableRow.innerHTML += `
+                    <td><input type="text" class="editable" value="${row.id || ''}" onchange="updateCell(${index}, 'id', this.value); markDataModified(); updateAllCalculations()"></td>
+                `;
+                
+                // 退税核准日期
+                tableRow.innerHTML += `
+                    <td><input type="date" class="editable" value="${row.approveDate || ''}" onchange="updateCell(${index}, 'approveDate', this.value); markDataModified()"></td>
+                `;
+                
+                // 退税款到账日期
+                tableRow.innerHTML += `
+                    <td><input type="date" class="editable" value="${row.receiveDate || ''}" onchange="updateCell(${index}, 'receiveDate', this.value); markDataModified()"></td>
+                `;
+                
+                // 留抵退税额
+                tableRow.innerHTML += `
+                    <td><input type="number" step="0.01" class="editable" value="${row.refundAmount || ''}" onchange="updateCell(${index}, 'refundAmount', this.value); markDataModified(); updateAllCalculations()"></td>
+                `;
+                
+                // 初始待扣除额
+                tableRow.innerHTML += `
+                    <td><input type="number" step="0.01" class="editable" value="${row.initialDeduction || ''}" onchange="updateCell(${index}, 'initialDeduction', this.value); markDataModified(); updateAllCalculations()"></td>
+                `;
+                
+                // 本期扣除额
+                tableRow.innerHTML += `
+                    <td><input type="number" step="0.01" class="editable" value="${row.currentDeduction || ''}" onchange="updateCell(${index}, 'currentDeduction', this.value); markDataModified(); updateAllCalculations()"></td>
+                `;
+                
+                // 累计已扣除额（自动计算）
+                tableRow.innerHTML += `
+                    <td><input type="number" step="0.01" class="calculated" value="${row.cumulativeDeduction || '0.00'}" readonly></td>
+                `;
+                
+                // 剩余待扣除额（自动计算）
+                tableRow.innerHTML += `
+                    <td><input type="number" step="0.01" class="calculated" value="${row.remainingDeduction || '0.00'}" readonly></td>
+                `;
+                
+                // 扣除所属期
+                tableRow.innerHTML += `
+                    <td><input type="text" class="editable" value="${row.deductionPeriod || ''}" onchange="updateCell(${index}, 'deductionPeriod', this.value); markDataModified()"></td>
+                `;
+                
+                // 备注
+                tableRow.innerHTML += `
+                    <td><input type="text" class="editable" value="${row.remark || ''}" onchange="updateCell(${index}, 'remark', this.value); markDataModified()"></td>
+                `;
+                
+                // 操作列
+                tableRow.innerHTML += `
+                    <td><button class="btn btn-warning" style="padding: 5px 10px; font-size: 0.9em;" onclick="deleteRow(${index})">删除</button></td>
+                `;
+                
+                tableBody.appendChild(tableRow);
+            });
+            
+            // 初始化后更新所有计算字段
+            updateAllCalculations();
+        }
+
+        function updateCell(rowIndex, field, value) {
+            trackingData[rowIndex][field] = value;
+            
+            if (field === 'refundAmount' && value && !trackingData[rowIndex].initialDeduction) {
+                trackingData[rowIndex].initialDeduction = value;
+            }
+            
+            if (field === 'seq' && value) {
+                trackingData[rowIndex].seq = parseInt(value) || rowIndex + 1;
+            }
+        }
+
+        function updateCalculations(rowIndex) {
+            const row = trackingData[rowIndex];
+            
+            const initialDeduction = parseFloat(row.initialDeduction) || 0;
+            const currentDeduction = parseFloat(row.currentDeduction) || 0;
+            
+            let cumulativeDeduction = currentDeduction;
+            if (rowIndex > 0) {
+                const prevCumulative = parseFloat(trackingData[rowIndex-1].cumulativeDeduction) || 0;
+                cumulativeDeduction = prevCumulative + currentDeduction;
+            }
+            
+            let remainingDeduction;
+            if (rowIndex === 0) {
+                remainingDeduction = Math.max(0, initialDeduction - currentDeduction);
+            } else {
+                const prevRemaining = parseFloat(trackingData[rowIndex-1].remainingDeduction) || 0;
+                remainingDeduction = Math.max(0, prevRemaining + initialDeduction - currentDeduction);
+            }
+            
+            row.cumulativeDeduction = cumulativeDeduction.toFixed(2);
+            row.remainingDeduction = remainingDeduction.toFixed(2);
+            
+            const tableRow = document.getElementById('tableBody').children[rowIndex];
+            if (tableRow) {
+                tableRow.children[7].querySelector('input').value = row.cumulativeDeduction;
+                tableRow.children[8].querySelector('input').value = row.remainingDeduction;
+            }
+            
+            if (rowIndex < trackingData.length - 1) {
+                updateCalculations(rowIndex + 1);
+            }
+        }
+
+        function updateAllCalculations() {
+            for (let i = 0; i < trackingData.length; i++) {
+                trackingData[i].seq = i + 1;
+                updateCalculations(i);
+            }
+            updateSummary();
+        }
+
+        function addNewRow(isNewRefund = false) {
+            if (!currentCompany) {
+                alert('请先选择公司');
+                return;
+            }
+            
+            const seq = trackingData.length + 1;
+            let newBatchId = `LD${new Date().getFullYear()}-${(trackingData.length + 1).toString().padStart(3, '0')}`;
+            
+            if (!isNewRefund && trackingData.length > 0) {
+                const lastRow = trackingData[trackingData.length - 1];
+                newBatchId = lastRow.id || newBatchId;
+            }
+            
+            const newRow = {
+                seq: seq,
+                id: newBatchId,
+                approveDate: isNewRefund ? new Date().toISOString().split('T')[0] : "",
+                receiveDate: isNewRefund ? new Date().toISOString().split('T')[0] : "",
+                refundAmount: isNewRefund ? "" : "",
+                initialDeduction: isNewRefund ? "" : "0.00",
+                currentDeduction: isNewRefund ? "0.00" : "",
+                cumulativeDeduction: "",
+                remainingDeduction: "",
+                deductionPeriod: "",
+                remark: isNewRefund ? "新增留抵退税" : "新增抵扣记录"
+            };
+            
+            trackingData.push(newRow);
+            initializeTable();
+            markDataModified();
+            
+            setTimeout(() => {
+                document.getElementById('tableBody').lastElementChild.scrollIntoView({ behavior: 'smooth' });
+            }, 100);
+        }
+        
+        function addNewRefundRow() {
+            addNewRow(true);
+        }
+        
+        function addNewDeductionRow() {
+            addNewRow(false);
+        }
+
+        function deleteRow(rowIndex) {
+            if (!currentCompany) {
+                alert('请先选择公司');
+                return;
+            }
+            
+            if (confirm('确定要删除这一行吗？')) {
+                trackingData.splice(rowIndex, 1);
+                initializeTable();
+                markDataModified();
+            }
+        }
+
+        function clearAllData() {
+            if (!currentCompany) {
+                alert('请先选择公司');
+                return;
+            }
+            
+            if (confirm('确定要清空当前公司的所有数据吗？此操作不可恢复。')) {
+                trackingData = [];
+                initializeTable();
+                saveData();
+            }
+        }
+        
+        function resetToDefault() {
+            if (!currentCompany) {
+                alert('请先选择公司');
+                return;
+            }
+            
+            if (confirm('确定要恢复当前公司的示例数据吗？当前数据将被替换。')) {
+                trackingData = [...defaultData];
+                initializeTable();
+                saveData();
+            }
+        }
+
+        function exportToExcel() {
+            if (!currentCompany) {
+                alert('请先选择公司');
+                return;
+            }
+            
+            updateAllCalculations();
+            
+            const exportData = trackingData.map(row => ({
+                '序号': row.seq || '',
+                '退税批次编号': row.id || '',
+                '退税核准日期': row.approveDate || '',
+                '退税款到账日期': row.receiveDate || '',
+                '留抵退税额(元)': row.refundAmount || '',
+                '初始待扣除额(元)': row.initialDeduction || '',
+                '本期扣除额(元)': row.currentDeduction || '',
+                '累计已扣除额(元)': row.cumulativeDeduction || '',
+                '剩余待扣除额(元)': row.remainingDeduction || '',
+                '扣除所属期(申报期)': row.deductionPeriod || '',
+                '备注(关联申报表号/申请文号)': row.remark || ''
+            }));
+            
+            const worksheet = XLSX.utils.json_to_sheet(exportData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, `${currentCompany.name}_留抵退税台账`);
+            
+            const colWidths = [
+                {wch: 8}, {wch: 15}, {wch: 12}, {wch: 12}, {wch: 15}, 
+                {wch: 15}, {wch: 15}, {wch: 15}, {wch: 15}, {wch: 18}, {wch: 25}
+            ];
+            worksheet['!cols'] = colWidths;
+            
+            const fileName = `${currentCompany.name}_留抵退税台账_${new Date().toISOString().slice(0,10)}.xlsx`;
+            XLSX.writeFile(workbook, fileName);
+            
+            showNotification(`Excel文件 ${fileName} 导出成功！`);
+        }
+        
+        function exportBackup() {
+            if (!currentCompany) {
+                alert('请先选择公司');
+                return;
+            }
+            
+            updateAllCalculations();
+            
+            const backupData = {
+                version: "4.0",
+                exportDate: new Date().toISOString(),
+                companyInfo: currentCompany,
+                recordCount: trackingData.length,
+                calculationMethod: "universal-cumulative",
+                description: "单公司留抵退税台账数据",
+                data: trackingData
+            };
+            
+            const jsonString = JSON.stringify(backupData, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${currentCompany.name}_留抵退税台账备份_${new Date().toISOString().slice(0,10)}.json`;
+            
+            document.body.appendChild(a);
+            a.click();
+            
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 100);
+            
+            showNotification('公司数据备份导出成功！');
+        }
+        
+        function importBackup() {
+            if (!currentCompany) {
+                alert('请先选择公司');
+                return;
+            }
+            
+            const fileInput = document.getElementById('fileInput');
+            
+            fileInput.onchange = function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    try {
+                        const backupData = JSON.parse(event.target.result);
+                        
+                        if (!backupData.data || !Array.isArray(backupData.data)) {
+                            throw new Error('备份文件格式不正确');
+                        }
+                        
+                        if (confirm(`确定要导入备份文件吗？这将替换当前公司 "${currentCompany.name}" 的现有数据。`)) {
+                            trackingData = backupData.data;
+                            initializeTable();
+                            saveData();
+                            showNotification(`成功导入 ${trackingData.length} 条记录`);
+                        }
+                    } catch (error) {
+                        console.error('导入备份文件时出错:', error);
+                        alert('导入失败：文件格式不正确或已损坏');
+                    }
+                    
+                    fileInput.value = '';
+                };
+                
+                reader.readAsText(file);
+            };
+            
+            fileInput.click();
+        }
+
+        // 页面加载时初始化应用
+        document.addEventListener('DOMContentLoaded', initializeApp);
+    </script>
+</body>
+</html>
